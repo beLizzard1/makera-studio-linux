@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Makera Studio (login callback)
+Exec=__HOME__/.local/bin/makera-studio-host-handler %u
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/makera-studio;

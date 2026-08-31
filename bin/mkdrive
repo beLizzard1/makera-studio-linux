@@ -1,0 +1,51 @@
+#!/bin/bash
+# mkdrive — reliable driving primitives for Makera Studio under Wine/XWayland.
+# Codifies the quirks: dialogs need window-targeted typing, Tip dialogs block
+# everything, popups misregister mouse rows, the main window needs activation
+# before real-pointer clicks.
+set -u
+S="${MKSHOT_DIR:-/tmp/mkdrive}"; mkdir -p "$S"
+
+main_win()  { xdotool search --name '^MakeraStudio-\[' 2>/dev/null | tail -1; }
+find_win()  { xdotool search --name "$1" 2>/dev/null | tail -1; }
+
+case "${1:-help}" in
+  win)    main_win ;;
+  find)   find_win "$2" ;;
+  wins)   xdotool search --onlyvisible --name "." 2>/dev/null | while read -r w; do
+            echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"
+          done | grep -viE 'claude|bridge|selection|xsettings|clipboard' ;;
+  shot)   # shot [winid] [out.png] — screenshot a window (default main)
+          w="${2:-$(main_win)}"; out="${3:-$S/shot.png}"
+          import -window "$w" "$out" 2>/dev/null && echo "$out" ;;
+  click)  # click <x> <y> [winid] — activate + move + click (real pointer)
+          w="${4:-$(main_win)}"
+          xdotool windowactivate "$w" 2>/dev/null; sleep 0.5
+          xdotool mousemove --window "$w" "$2" "$3"; sleep 0.5
+          xdotool click 1; sleep 0.5 ;;
+  type)   # type <text> [winid] — window-targeted typing (works in Wine dialogs)
+          w="${3:-$(main_win)}"; xdotool type --window "$w" --delay 60 "$2" ;;
+  key)    # key <keyspec> [winid] — window-targeted key (Return, ctrl+a, Down...)
+          w="${3:-$(main_win)}"; xdotool key --window "$w" "$2" ;;
+  drop)   # drop <x> <y> <downs> — open combobox at x,y, arrow to row, Return.
+          # Mouse rows misregister in Wine popups; keyboard is reliable.
+          w="$(main_win)"
+          xdotool windowactivate "$w" 2>/dev/null; sleep 0.5
+          xdotool mousemove --window "$w" "$2" "$3"; xdotool click 1; sleep 1
+          n="$4"; while [ "$n" -gt 0 ]; do xdotool key Down; n=$((n-1)); sleep 0.2; done
+          [ "$4" -lt 0 ] && { n=$(( -$4 )); while [ "$n" -gt 0 ]; do xdotool key Up; n=$((n-1)); sleep 0.2; done; }
+          xdotool key Return ;;
+  tipok)  # dismiss a blocking Tip confirm dialog (Ok is default-focused)
+          t=$(find_win '^Tip$'); [ -n "$t" ] && { xdotool windowactivate "$t"; sleep 0.5; xdotool key Return; echo "confirmed $t"; } || echo "no Tip open" ;;
+  dialog) # dialog <name-regex> <filename> — fill a Wine file dialog:
+          # click the name field, window-type the BARE filename, click Save/Open.
+          d=$(find_win "$2"); [ -z "$d" ] && { echo "no dialog"; exit 1; }
+          xdotool windowactivate "$d" 2>/dev/null; sleep 0.5
+          xdotool mousemove --window "$d" 378 445; xdotool click 1; sleep 0.5
+          xdotool key --window "$d" ctrl+a
+          xdotool type --window "$d" --delay 60 "$3"; sleep 0.5
+          xdotool mousemove --window "$d" 558 472; xdotool click 1 ;;
+  waitw)  # waitw <name-regex> [secs] — wait for a window to appear
+          t="${3:-15}"; while [ "$t" -gt 0 ]; do w=$(find_win "$2"); [ -n "$w" ] && { echo "$w"; exit 0; }; sleep 1; t=$((t-1)); done; exit 1 ;;
+  *) grep -E '^  [a-z]+\)' "$0" | sed 's/)[[:space:]]*#*/ —/' ;;
+esac

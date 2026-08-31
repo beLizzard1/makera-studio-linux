@@ -1,0 +1,14 @@
+#!/bin/sh
+# Makera Studio launcher (Wine). Also serves as the makera-studio:// URL handler:
+# a second invocation forwards its URL argument to the running instance over the
+# app's SingleApplication local socket, so it must use the same WINEPREFIX.
+export WINEPREFIX="$HOME/Claude/wine-makera"
+# Force Wine's builtin OpenCL loader; the bundled Windows OpenCL.dll searches the
+# Windows registry and finds no ICDs, which crashes the Devices tab.
+export WINEDLLOVERRIDES="opencl=b"
+# URL-open shim: logs URLs the app opens, intercepts auth0 (see bin/xdg-open)
+export PATH="$HOME/Claude/makera/bin:$PATH"
+# Forward login callbacks written by the host Firefox handler (singleton via flock)
+"$HOME/Claude/makera/bin/callback-watcher" >/dev/null 2>&1 &
+cd "$WINEPREFIX/drive_c/users/$(id -un)/AppData/Local/Programs/Makera Studio" || exit 1
+exec wine MakeraStudio.exe "$@"

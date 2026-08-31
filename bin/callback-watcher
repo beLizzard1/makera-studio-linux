@@ -1,0 +1,13 @@
+#!/bin/bash
+# Watches the shared callback file for makera-studio:// URLs written by the
+# host-side Firefox handler and forwards each to the running Makera Studio
+# instance. Started by the makera-studio launcher; flock keeps it a singleton.
+F="$HOME/Claude/makera/callback-urls.txt"
+touch "$F"
+exec 9>"$HOME/Claude/makera/.watcher.lock"
+flock -n 9 || exit 0
+tail -n0 -F "$F" 2>/dev/null | while IFS= read -r url; do
+  case "$url" in
+    makera-studio://*) "$HOME/.local/bin/makera-studio" "$url" >/dev/null 2>&1 ;;
+  esac
+done

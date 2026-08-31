@@ -1,0 +1,10 @@
+#!/bin/sh
+# URL-open shim for Makera Studio (put first in PATH by the launcher).
+# Logs every URL the app opens, then passes it to the real xdg-open (which
+# reaches the host browser). The makera-studio:// login callback comes back via
+# the host-side handler in host-setup/ + bin/callback-watcher.
+LOG="$HOME/Claude/makera/url-opens.log"
+echo "$(date '+%H:%M:%S') $*" >> "$LOG"
+# /usr/local/bin/xdg-open is the container's host-forwarding wrapper — the
+# stock /usr/bin/xdg-open cannot reach the host browser.
+exec /usr/local/bin/xdg-open "$@"

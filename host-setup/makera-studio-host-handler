@@ -1,0 +1,6 @@
+#!/bin/sh
+# Host-side makera-studio:// URL handler (runs on the Fedora host, not in the
+# container). Firefox invokes this on the Auth0 login callback; it drops the URL
+# into the shared ~/Claude mount, where the container-side watcher
+# (~/Claude/makera/bin/callback-watcher) forwards it to Makera Studio.
+echo "$1" >> "$HOME/Claude/makera/callback-urls.txt"

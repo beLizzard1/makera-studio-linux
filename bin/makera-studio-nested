@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run Makera Studio inside a nested Xephyr display (:7).
+# The app appears as ONE window on the desktop; synthetic input driven with
+# DISPLAY=:7 xdotool stays inside it and never touches the host pointer.
+NESTED=:7
+if ! DISPLAY=$NESTED xdotool getactivewindow >/dev/null 2>&1 && ! [ -e "/tmp/.X11-unix/X${NESTED#:}" ]; then
+  Xephyr $NESTED -screen 2000x1500 -dpi 192 -title "Makera Studio (Claude-driven)" -no-host-grab &
+  sleep 2
+  DISPLAY=$NESTED openbox &
+  sleep 1
+fi
+export DISPLAY=$NESTED
+export WINEPREFIX="$HOME/Claude/wine-makera"
+export WINEDLLOVERRIDES="opencl=b"
+export PATH="$HOME/Claude/makera/bin:$PATH"
+"$HOME/Claude/makera/bin/callback-watcher" >/dev/null 2>&1 &
+cd "$WINEPREFIX/drive_c/users/$(id -un)/AppData/Local/Programs/Makera Studio" || exit 1
+exec wine MakeraStudio.exe "$@"
