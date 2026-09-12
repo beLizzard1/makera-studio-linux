@@ -19,7 +19,24 @@ Linux* on [The Left Hand Scientist](https://ljames.dev).
 | `bin/callback-watcher` | Forwards `makera-studio://` login callbacks (written by the host browser handler) to the app's single-instance socket |
 | `bin/mkdrive` | xdotool driving primitives for the host-display case (legacy; prefer the nested display) |
 | `host-setup/` | Run `install.sh` on the host: registers the `makera-studio://` URL scheme so browser login round-trips into the app (container or not) |
-| `.claude/skills/makera-drive/SKILL.md` | The Claude Code skill: the full operating manual for driving the app — launch procedure, click/dialog quirks, the SQLite tool library, custom tools, simulation video capture |
+| `.claude/skills/makera-drive/SKILL.md` | The Claude Code skill: the full operating manual — the project-authoring workflow, launch procedure, click/dialog quirks, the SQLite tool library, custom tools, simulation video capture |
+| `.claude/skills/makera-drive/scripts/mks.py` | Read and author `.mks` projects. A `.mks` is a ZIP whose `makera.prj` is plain JSON, so toolpaths can be built from a declarative spec instead of by clicking: `layers` inspects an import, `tools` harvests tool blocks from a saved project, `build` writes job files |
+| `.claude/skills/makera-drive/scripts/verify_mks.py` | Checks what a project will *actually* cut. Studio shows a green tick for operations that produced no G-code at all; this compares objects selected against G-code meshes produced, per operation |
+| `.claude/skills/makera-drive/reference/` | The `.mks` format (op schema, layer→mesh recovery, the DXF flavour that imports) and the CAM constraints that decide what Studio can cut |
+
+## Why the project files are authored, not clicked
+
+Studio's DXF importer creates one object per polyline and keeps no selectable
+layer groups — a modest engraving job lands as 850 overlapping objects. Selecting
+them by rubber-band works, but the selection empties silently on the next depth
+edit or tool-library open.
+
+A `.mks` is a ZIP whose `makera.prj` is plain JSON: operations, depths, tool
+blocks and object selections are all editable text, and objects can be picked by
+layer name, exactly. So the GUI is used for what only it can do — stock setup,
+the DXF import, harvesting tool blocks, Generate Toolpath, save — and everything
+else is scripted. `scripts/mks.py` is that path; `scripts/verify_mks.py` is the
+check that the result will cut anything at all.
 
 ## The three fixes that matter
 
